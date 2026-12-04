@@ -1008,13 +1008,27 @@ class Dog:
             head_bob
         )
 
+    BARK_INTERVAL = 0.75
+    BARK_DURATION = 0.45
+
+    @property
+    def is_barking(self):
+
+        if self.state != DogState.ANGRY:
+            return False
+
+        phase = (
+            self.state_machine.elapsed
+            % self.BARK_INTERVAL
+        )
+
+        return phase < self.BARK_DURATION
+
     def draw_mouth(self, surface, head_bob):
 
         if self.state == DogState.ANGRY:
 
-            mouth_open = math.sin(
-                self.elapsed * 16
-            ) > 0
+            mouth_open = self.is_barking
 
             if mouth_open:
 
