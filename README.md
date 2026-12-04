@@ -1,15 +1,31 @@
-
 # Doodle Dog
 
-An experimental interactive character that connects the digital world with physical hardware.
+An experimental interactive character that connects the digital world with
+physical hardware.
 
-Doodle Dog is a minimalist, procedurally animated 2D dog that lives on your computer screen, interacts with its environment, expresses emotions, and communicates with real electronic devices.
+Doodle Dog is a minimalist, procedurally animated 2D dog that lives on your
+computer screen, interacts with its environment, expresses emotions, and
+communicates with real electronic devices.
 
 ## Overview
 
-The project explores the relationship between animation, software, electronics, and interactive storytelling.
+The project explores the relationship between animation, software, electronics,
+and interactive storytelling.
 
-Instead of being just a conventional animation, Doodle Dog can interact with physical hardware through an ESP32, creating a connection between virtual actions and real-world events.
+Instead of being just a conventional animation, Doodle Dog can interact with
+physical hardware through an ESP32, creating a connection between virtual
+actions and real-world events.
+
+## Character Showcase
+
+<p align="center">
+  <img src="docs/images/dog-preview.png" alt="Doodle Dog exploring" width="48%">
+  <img src="docs/images/dog-barking.png" alt="Doodle Dog barking" width="48%">
+</p>
+
+<p align="center">
+  Exploring the environment and expressing emotions.
+</p>
 
 ## Features
 
@@ -57,13 +73,17 @@ Instead of being just a conventional animation, Doodle Dog can interact with phy
 
 The dog explores its environment and discovers a virtual button.
 
-When the dog presses the button, a command is sent to the ESP32, activating a physical LED.
+When the dog presses the button, a command is sent to the ESP32, activating a
+physical LED.
 
-If no food is provided, the dog becomes impatient, repeatedly presses the button, and starts barking.
+If no food is provided, the dog becomes impatient, repeatedly presses the
+button, and starts barking.
 
-When a physical button connected to the ESP32 is pressed, the feeding sequence begins.
+When a physical button connected to the ESP32 is pressed, the feeding sequence
+begins.
 
-A virtual cursor brings a bowl and pours food into it. The dog eats, becomes happy, and eventually falls asleep.
+A virtual cursor brings a bowl and pours food into it. The dog eats, becomes
+happy, and eventually falls asleep.
 
 ## Architecture
 
@@ -94,15 +114,15 @@ A virtual cursor brings a bowl and pours food into it. The dog eats, becomes hap
 
 ## Technologies
 
-| Technology | Purpose |
-|------------|---------|
-| Python | Application development |
-| Pygame | Rendering, animation, and audio |
-| PySerial | USB serial communication |
-| C++ | Embedded firmware |
-| Arduino Framework | Hardware abstraction |
-| PlatformIO | Firmware development |
-| ESP32-S3 | Physical interaction |
+| Technology        | Purpose                         |
+| ----------------- | ------------------------------- |
+| Python            | Application development         |
+| Pygame            | Rendering, animation, and audio |
+| PySerial          | USB serial communication        |
+| C++               | Embedded firmware               |
+| Arduino Framework | Hardware abstraction            |
+| PlatformIO        | Firmware development            |
+| ESP32-S3          | Physical interaction            |
 
 ## Project Structure
 
@@ -196,11 +216,11 @@ The application can run without an ESP32 connected.
 
 ## Controls
 
-| Control | Action |
-|---------|--------|
-| F | Trigger feeding when available |
-| R | Restart the animation |
-| ESC | Close the application |
+| Control         | Action                         |
+| --------------- | ------------------------------ |
+| F               | Trigger feeding when available |
+| R               | Restart the animation          |
+| ESC             | Close the application          |
 | Physical button | Trigger feeding when available |
 
 ## Hardware Setup
@@ -209,9 +229,9 @@ The current hardware configuration uses an ESP32-S3 Super Mini.
 
 ### Pin Configuration
 
-| Component | GPIO | Configuration |
-|-----------|------|---------------|
-| LED | GPIO 2 | Digital output |
+| Component   | GPIO    | Configuration    |
+| ----------- | ------- | ---------------- |
+| LED         | GPIO 2  | Digital output   |
 | Push button | GPIO 11 | Internal pull-up |
 
 ### Wiring
@@ -257,7 +277,8 @@ Port: /dev/ttyACM0
 Baud rate: 115200
 ```
 
-The serial port may need to be adjusted depending on your operating system and hardware.
+The serial port may need to be adjusted depending on your operating system and
+hardware.
 
 Close any active serial monitor before running the application.
 
@@ -267,25 +288,25 @@ Doodle Dog uses a simple newline-delimited serial communication protocol.
 
 ### Application to ESP32
 
-| Command | Description |
-|---------|-------------|
-| LED_ON | Turn on the physical LED |
-| LED_OFF | Turn off the physical LED |
-| PING | Check device communication |
-| STATUS | Request LED status |
+| Command | Description                |
+| ------- | -------------------------- |
+| LED_ON  | Turn on the physical LED   |
+| LED_OFF | Turn off the physical LED  |
+| PING    | Check device communication |
+| STATUS  | Request LED status         |
 
 ### ESP32 to Application
 
-| Message | Description |
-|---------|-------------|
-| READY | Device initialization completed |
-| FEED | Physical button pressed |
-| OK:LED_ON | LED activation acknowledged |
-| OK:LED_OFF | LED deactivation acknowledged |
-| PONG | Response to PING |
-| STATUS:LED_ON | LED is currently on |
-| STATUS:LED_OFF | LED is currently off |
-| ERROR:UNKNOWN_COMMAND | Invalid command received |
+| Message               | Description                     |
+| --------------------- | ------------------------------- |
+| READY                 | Device initialization completed |
+| FEED                  | Physical button pressed         |
+| OK:LED_ON             | LED activation acknowledged     |
+| OK:LED_OFF            | LED deactivation acknowledged   |
+| PONG                  | Response to PING                |
+| STATUS:LED_ON         | LED is currently on             |
+| STATUS:LED_OFF        | LED is currently off            |
+| ERROR:UNKNOWN_COMMAND | Invalid command received        |
 
 ## Character State Machine
 
@@ -319,7 +340,8 @@ stateDiagram-v2
 
 ## Sound System
 
-The audio system synchronizes sound effects with character states and environmental events.
+The audio system synchronizes sound effects with character states and
+environmental events.
 
 Sound effects are stored in:
 
@@ -343,9 +365,11 @@ Doodle Dog is built around three principles:
 
 - **Simplicity:** expressive characters without complex graphics.
 - **Interactivity:** meaningful connections between software and hardware.
-- **Creativity:** exploring new ways to tell stories through programming and electronics.
+- **Creativity:** exploring new ways to tell stories through programming and
+  electronics.
 
-The goal is to create a small digital character capable of interacting with the physical world through increasingly creative experiments.
+The goal is to create a small digital character capable of interacting with the
+physical world through increasingly creative experiments.
 
 ## Roadmap
 
@@ -370,7 +394,8 @@ The goal is to create a small digital character capable of interacting with the 
 
 Doodle Dog is currently experimental and under active development.
 
-New features, behaviors, hardware integrations, and interactive experiences will be introduced progressively.
+New features, behaviors, hardware integrations, and interactive experiences will
+be introduced progressively.
 
 ## Contributing
 
@@ -394,7 +419,8 @@ Audio sources and attribution must be documented where required.
 
 Created by [João Vitor](https://github.com/joao01020).
 
-An independent experiment in programming, electronics, animation, and interactive storytelling.
+An independent experiment in programming, electronics, animation, and
+interactive storytelling.
 
 ---
 
