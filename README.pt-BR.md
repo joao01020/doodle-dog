@@ -338,23 +338,16 @@ stateDiagram-v2
 
 ## Sistema de áudio
 
-O sistema de áudio sincroniza efeitos sonoros com os estados do personagem e os eventos do ambiente.
+Doodle Dog possui um sistema opcional de gerenciamento
+de áudio que sincroniza efeitos sonoros com as animações
+do personagem e os eventos do ambiente.
 
-Os arquivos de áudio estão armazenados em:
+Os arquivos de áudio não estão incluídos neste repositório.
 
-```text
-assets/sounds/
-```
+A aplicação pode funcionar sem efeitos sonoros.
 
-O gerenciador de áudio oferece:
-
-- Pré-carregamento de áudio.
-- Configuração individual de volume.
-- Reprodução contínua de sons.
-- Efeitos sonoros orientados a eventos.
-- Sincronização dos latidos com a animação.
-- Canal de áudio dedicado para latidos.
-- Funcionamento mesmo quando o áudio está indisponível.
+Para adicionar sons personalizados, consulte o
+[Guia de arquivos de áudio](assets/sounds/README.md).
 
 ## Filosofia do projeto
 
@@ -403,12 +396,6 @@ Contribuições, sugestões, relatos de problemas e ideias experimentais são be
 
 Você também pode abrir uma issue para discutir novas ideias ou melhorias.
 
-## Créditos de áudio
-
-Efeitos sonoros de terceiros estão sujeitos às suas respectivas licenças.
-
-As fontes dos áudios e suas atribuições devem ser documentadas quando necessário.
-
 ## Autor
 
 Criado por [João Vitor](https://github.com/joao01020).
@@ -422,5 +409,3 @@ Um pequeno cachorro digital explorando o mundo físico.
 ## Licença
 
 O código-fonte é licenciado sob a [Licença MIT](LICENSE).
-
-Os arquivos de áudio de terceiros estão sujeitos às suas respectivas licenças.

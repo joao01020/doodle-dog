@@ -345,24 +345,16 @@ stateDiagram-v2
 
 ## Sound System
 
-The audio system synchronizes sound effects with character states and
-environmental events.
+Doodle Dog includes an optional sound management system
+that synchronizes sound effects with character animations
+and environmental events.
 
-Sound effects are stored in:
+Audio files are not included in this repository.
 
-```text
-assets/sounds/
-```
+The application can run without sound effects.
 
-The sound manager supports:
-
-- Audio preloading.
-- Individual volume configuration.
-- Continuous sound playback.
-- Event-driven sound effects.
-- Barking animation synchronization.
-- Dedicated barking audio channel.
-- Graceful operation when audio is unavailable.
+To add custom sounds, follow the
+[Audio Assets Guide](assets/sounds/README.md).
 
 ## Project Philosophy
 
@@ -414,12 +406,6 @@ Contributions, suggestions, bug reports, and experimental ideas are welcome.
 
 You can also open an issue to discuss new ideas or improvements.
 
-## Audio Credits
-
-Third-party sound effects are subject to their respective licenses.
-
-Audio sources and attribution must be documented where required.
-
 ## Author
 
 Created by [João Vitor](https://github.com/joao01020).
@@ -434,5 +420,3 @@ A little digital dog exploring the physical world.
 ## License
 
 The source code is licensed under the [MIT License](LICENSE).
-
-Third-party audio assets are subject to their respective licenses.
