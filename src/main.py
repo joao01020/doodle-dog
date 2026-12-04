@@ -8,8 +8,11 @@ WIDTH = 1000
 HEIGHT = 600
 GROUND_Y = 450
 
-BACKGROUND = (248, 246, 239)
-BLACK = (35, 35, 35)
+# Identidade visual
+BACKGROUND = (18, 18, 18)
+GROUND_COLOR = (80, 80, 80)
+BUTTON_BASE = (120, 120, 120)
+BUTTON_COLOR = (196, 76, 76)
 
 
 def main():
@@ -32,6 +35,7 @@ def main():
 
         dt = clock.tick(60) / 1000.0
 
+        # Eventos
         for event in pygame.event.get():
 
             if event.type == pygame.QUIT:
@@ -45,23 +49,25 @@ def main():
                 if event.key == pygame.K_r:
                     dog = Dog(-100, GROUND_Y)
 
+        # Atualização do personagem
         dog.update(dt)
 
+        # Fundo escuro
         screen.fill(BACKGROUND)
 
         # Linha do chão
         pygame.draw.line(
             screen,
-            BLACK,
+            GROUND_COLOR,
             (0, GROUND_Y + 2),
             (WIDTH, GROUND_Y + 2),
-            2
+            1
         )
 
         # Base do botão
         pygame.draw.rect(
             screen,
-            BLACK,
+            BUTTON_BASE,
             (555, GROUND_Y - 10, 60, 12),
             2,
             border_radius=3
@@ -70,11 +76,12 @@ def main():
         # Botão virtual
         pygame.draw.rect(
             screen,
-            (190, 65, 65),
+            BUTTON_COLOR,
             (565, GROUND_Y - 25, 40, 15),
             border_radius=5
         )
 
+        # Renderização do personagem
         dog.draw(screen)
 
         pygame.display.flip()

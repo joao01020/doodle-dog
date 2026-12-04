@@ -14,8 +14,8 @@ class Dog:
         self.walking = True
         self.target_x = 480
 
-        self.color = (35, 35, 35)
-        self.thickness = 3
+        self.color = (230, 230, 230)
+        self.thickness = 2
 
     def update(self, dt):
 
