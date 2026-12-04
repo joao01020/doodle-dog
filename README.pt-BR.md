@@ -418,3 +418,9 @@ Um experimento independente de programação, eletrônica, animação e narrativ
 ---
 
 Um pequeno cachorro digital explorando o mundo físico.
+
+## Licença
+
+O código-fonte é licenciado sob a [Licença MIT](LICENSE).
+
+Os arquivos de áudio de terceiros estão sujeitos às suas respectivas licenças.

@@ -430,3 +430,9 @@ interactive storytelling.
 ---
 
 A little digital dog exploring the physical world.
+
+## License
+
+The source code is licensed under the [MIT License](LICENSE).
+
+Third-party audio assets are subject to their respective licenses.
