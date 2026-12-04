@@ -8,33 +8,54 @@ from .states import DogState, DogStateMachine
 class Dog:
 
     def __init__(self, x, y):
+
+        # Posição
         self.x = float(x)
-        self.y = y
+        self.y = float(y)
 
         # Máquina de estados
         self.state_machine = DogStateMachine()
 
         # Movimento
-        self.speed = 100
+        self.speed = 100.0
+        self.food_speed = 145.0
+
         self.phase = 0.0
         self.elapsed = 0.0
 
         self.walking = True
-        self.target_x = 510
 
         # Posição do botão
-        self.button_x = 585
-        self.button_height = 25
-        self.pressed_height = 18
+        self.target_x = 510.0
+        self.button_x = 585.0
 
-        # Postura do personagem
+        self.button_height = 25.0
+        self.pressed_height = 18.0
+
+        # Posição da tigela
+        self.bowl_x = 780.0
+        self.bowl_y = y
+
+        self.food_target_x = (
+            self.bowl_x - 68
+        )
+
+        # Ponto de observação
+        self.look_target = None
+
+        # Animação corporal
         self.climb_amount = 0.0
         self.body_angle = 0.0
         self.body_shift = 0.0
         self.paw_height = 0.0
 
+        # Animação da cabeça
+        self.head_angle = 0.0
+        self.head_drop = 0.0
+
         # Identidade visual
         self.color = (230, 230, 230)
+        self.background = (18, 18, 18)
         self.thickness = 2
 
     @property
@@ -52,91 +73,162 @@ class Dog:
 
         return self.state_machine.button_pressed
 
-    def feed(self):
+    @property
+    def can_request_food(self):
+
+        return self.state_machine.can_request_food
+
+    @property
+    def is_eating(self):
+
+        return self.state == DogState.EATING
+
+    def watch_food(self):
+
+        return self.state_machine.watch_food()
+
+    def look_at(self, x, y):
+
+        self.look_target = (
+            float(x),
+            float(y)
+        )
+
+    def clear_look_target(self):
+
+        self.look_target = None
+
+    def set_bowl_position(self, x, y):
+
+        self.bowl_x = float(x)
+        self.bowl_y = float(y)
+
+        self.food_target_x = (
+            self.bowl_x - 68
+        )
+
+    def feed(self, bowl_x=None, bowl_y=None):
+
+        if bowl_x is not None:
+
+            self.set_bowl_position(
+                bowl_x,
+                self.y if bowl_y is None else bowl_y
+            )
+
+        self.clear_look_target()
 
         return self.state_machine.feed()
 
-    @staticmethod
-    def smoothstep(value):
+    def finish_eating(self):
 
-        value = max(0.0, min(1.0, value))
-
-        return value * value * (3 - 2 * value)
+        return self.state_machine.finish_eating()
 
     @staticmethod
     def lerp(start, end, amount):
 
         return start + (end - start) * amount
 
-    def update(self, dt):
+    @staticmethod
+    def smoothstep(value):
 
-        self.elapsed += dt
-
-        self.walking = (
-            self.state == DogState.WALKING
+        value = max(
+            0.0,
+            min(1.0, value)
         )
 
-        if self.walking:
+        return value * value * (3 - 2 * value)
+
+    def update_movement(self, dt):
+
+        reached_target = False
+
+        self.walking = self.state in (
+            DogState.WALKING,
+            DogState.APPROACHING_BOWL
+        )
+
+        if self.state == DogState.WALKING:
 
             self.x = min(
                 self.x + self.speed * dt,
                 self.target_x
             )
 
-            self.phase += dt * 8
+            reached_target = (
+                self.x >= self.target_x
+            )
 
-        self.state_machine.update(
-            dt,
-            reached_target=self.x >= self.target_x
-        )
+        elif self.state == DogState.APPROACHING_BOWL:
 
-        self.walking = (
-            self.state == DogState.WALKING
-        )
+            distance = (
+                self.food_target_x - self.x
+            )
 
-        self.update_pose(dt)
+            movement = (
+                self.food_speed * dt
+            )
+
+            if abs(distance) <= movement:
+
+                self.x = self.food_target_x
+                reached_target = True
+
+            else:
+
+                self.x += math.copysign(
+                    movement,
+                    distance
+                )
+
+        if self.walking:
+
+            frequency = (
+                11.0
+                if self.state == DogState.APPROACHING_BOWL
+                else 8.0
+            )
+
+            self.phase += dt * frequency
+
+        return reached_target
 
     def update_pose(self, dt):
-
-        state = self.state
 
         target_climb = 0.0
         target_angle = 0.0
         target_shift = 0.0
         target_height = 0.0
 
-        # Subida gradual sobre o botão
-        if state == DogState.CLIMBING:
+        if self.state == DogState.CLIMBING:
 
-            progress = self.smoothstep(
+            p = self.smoothstep(
                 self.progress
             )
 
-            target_climb = progress
-            target_angle = -0.20 * progress
-            target_shift = 20 * progress
-            target_height = (
-                self.button_height * progress
-            )
+            target_climb = p
+            target_angle = -0.20 * p
+            target_shift = 20.0 * p
+            target_height = self.button_height * p
 
-        # Apoiar o peso sobre o botão
-        elif state == DogState.PRESSING:
+        elif self.state == DogState.PRESSING:
 
             target_climb = 1.0
             target_angle = -0.10
-            target_shift = 24
+            target_shift = 24.0
             target_height = self.pressed_height
 
-        # Esperar apoiado sobre o botão
-        elif state == DogState.WAITING:
+        elif self.state in (
+            DogState.WAITING,
+            DogState.WATCHING
+        ):
 
             target_climb = 1.0
             target_angle = -0.20
-            target_shift = 20
+            target_shift = 20.0
             target_height = self.button_height
 
-        # Irritação e pequenos impulsos
-        elif state == DogState.ANGRY:
+        elif self.state == DogState.ANGRY:
 
             pulse = math.sin(
                 self.elapsed * 14
@@ -144,25 +236,28 @@ class Dog:
 
             target_climb = 1.0
             target_angle = -0.20 + pulse * 0.04
-            target_shift = 20 + pulse * 2
+            target_shift = 20.0 + pulse * 2
             target_height = self.button_height
 
-        # Descer do botão
-        elif state == DogState.DESCENDING:
+        elif self.state == DogState.DESCENDING:
 
-            progress = 1.0 - self.smoothstep(
+            p = 1.0 - self.smoothstep(
                 self.progress
             )
 
-            target_climb = progress
-            target_angle = -0.20 * progress
-            target_shift = 20 * progress
-            target_height = (
-                self.button_height * progress
-            )
+            target_climb = p
+            target_angle = -0.20 * p
+            target_shift = 20.0 * p
+            target_height = self.button_height * p
 
-        # Suavização independente do FPS
-        blend = 1.0 - math.exp(-18.0 * dt)
+        elif self.state == DogState.EATING:
+
+            target_angle = 0.12
+            target_shift = 3.0
+
+        blend = 1.0 - math.exp(
+            -18.0 * dt
+        )
 
         self.climb_amount = self.lerp(
             self.climb_amount,
@@ -188,32 +283,142 @@ class Dog:
             blend
         )
 
-    def point(self, x, y, transform=True):
+    def update_head(self, dt):
+
+        target_angle = 0.0
+        target_drop = 0.0
+
+        if self.state == DogState.CURIOUS:
+
+            target_angle = (
+                math.sin(
+                    self.progress * math.pi
+                ) * 0.12
+            )
+
+        elif self.state == DogState.WAITING:
+
+            target_angle = -0.08
+
+        elif self.state == DogState.WATCHING:
+
+            if self.look_target is not None:
+
+                target_x, target_y = (
+                    self.look_target
+                )
+
+                dx = target_x - (
+                    self.x + 35
+                )
+
+                dy = target_y - (
+                    self.y - 90
+                )
+
+                angle = math.atan2(
+                    dy,
+                    max(1.0, dx)
+                )
+
+                target_angle = max(
+                    -0.35,
+                    min(0.35, angle)
+                )
+
+        elif self.state == DogState.ANGRY:
+
+            target_angle = math.sin(
+                self.elapsed * 16
+            ) * 0.04
+
+        elif self.state == DogState.EATING:
+
+            target_angle = (
+                0.52
+                + math.sin(
+                    self.elapsed * 12
+                ) * 0.025
+            )
+
+            target_drop = 6.0
+
+        elif self.state == DogState.SLEEPING:
+
+            target_angle = 0.18
+            target_drop = 4.0
+
+        blend = 1.0 - math.exp(
+            -10.0 * dt
+        )
+
+        self.head_angle = self.lerp(
+            self.head_angle,
+            target_angle,
+            blend
+        )
+
+        self.head_drop = self.lerp(
+            self.head_drop,
+            target_drop,
+            blend
+        )
+
+    def update(self, dt):
+
+        self.elapsed += dt
+
+        reached_target = (
+            self.update_movement(dt)
+        )
+
+        self.state_machine.update(
+            dt,
+            reached_target=reached_target
+        )
+
+        self.walking = self.state in (
+            DogState.WALKING,
+            DogState.APPROACHING_BOWL
+        )
+
+        self.update_pose(dt)
+        self.update_head(dt)
+
+    def point(
+        self,
+        x,
+        y,
+        transform=True
+    ):
 
         if transform:
 
-            # Rotação em torno da parte traseira
             pivot_x = -50
             pivot_y = -40
 
-            local_x = x - pivot_x
-            local_y = y - pivot_y
+            dx = x - pivot_x
+            dy = y - pivot_y
 
-            cosine = math.cos(self.body_angle)
-            sine = math.sin(self.body_angle)
-
-            rotated_x = (
-                local_x * cosine
-                - local_y * sine
+            cosine = math.cos(
+                self.body_angle
             )
 
-            rotated_y = (
-                local_x * sine
-                + local_y * cosine
+            sine = math.sin(
+                self.body_angle
             )
 
-            x = rotated_x + pivot_x
-            y = rotated_y + pivot_y
+            x = (
+                pivot_x
+                + dx * cosine
+                - dy * sine
+            )
+
+            y = (
+                pivot_y
+                + dx * sine
+                + dy * cosine
+            )
 
             x += self.body_shift
 
@@ -222,16 +427,50 @@ class Dog:
             round(self.y + y)
         )
 
-    def curve(
+    def head_point(self, x, y):
+
+        # Rotação da cabeça em torno
+        # da região do pescoço.
+        pivot_x = 5
+        pivot_y = -40
+
+        dx = x - pivot_x
+        dy = y - pivot_y
+
+        cosine = math.cos(
+            self.head_angle
+        )
+
+        sine = math.sin(
+            self.head_angle
+        )
+
+        rotated_x = (
+            pivot_x
+            + dx * cosine
+            - dy * sine
+        )
+
+        rotated_y = (
+            pivot_y
+            + dx * sine
+            + dy * cosine
+            + self.head_drop
+        )
+
+        return (
+            rotated_x,
+            rotated_y
+        )
+
+    def curve_points(
         self,
-        surface,
         points,
         transform=True
     ):
 
-        # Interpolação Catmull-Rom
         if len(points) < 2:
-            return
+            return []
 
         extended = [
             points[0],
@@ -289,7 +528,11 @@ class Dog:
                 )
 
                 result.append(
-                    self.point(x, y, transform)
+                    self.point(
+                        x,
+                        y,
+                        transform
+                    )
                 )
 
         result.append(
@@ -299,12 +542,53 @@ class Dog:
             )
         )
 
-        pygame.draw.lines(
+        return result
+
+    def curve(self, surface, points, transform=True):
+
+        result = self.curve_points(points, transform)
+
+        if len(result) >= 2:
+            pygame.draw.lines(
+                surface,
+                self.color,
+                False,
+                result,
+                self.thickness
+            )
+
+    def head_fill(self, surface, points):
+
+        transformed = [
+            self.head_point(x, y)
+            for x, y in points
+        ]
+
+        contour = self.curve_points(transformed)
+
+        if len(contour) >= 3:
+            pygame.draw.polygon(
+                surface,
+                self.background,
+                contour
+            )
+
+    def head_curve(self, surface, points):
+
+        transformed = [
+            self.head_point(x, y)
+            for x, y in points
+        ]
+
+        self.curve(
             surface,
-            self.color,
-            False,
-            result,
-            self.thickness
+            transformed
+        )
+
+    def head_screen_point(self, x, y):
+
+        return self.point(
+            *self.head_point(x, y)
         )
 
     def draw_leg(
@@ -323,35 +607,37 @@ class Dog:
 
         if self.walking:
 
-            swing = math.sin(phase) * 12
+            swing = math.sin(
+                phase
+            ) * 12
 
             lift = max(
-                0,
+                0.0,
                 math.cos(phase)
             ) * 9
 
-        # Posição do ombro ou quadril
         shoulder = self.point(
             x,
             y + bob
         )
 
-        shoulder_x = shoulder[0] - self.x
-        shoulder_y = shoulder[1] - self.y
+        shoulder_x = (
+            shoulder[0] - self.x
+        )
 
-        # Posição normal da pata
+        shoulder_y = (
+            shoulder[1] - self.y
+        )
+
         foot_x = x + swing
         foot_y = -lift
 
-        # Patas dianteiras sobre o botão
         if front:
 
-            button_offset = (
-                self.button_x - self.x
-            )
-
             target_x = (
-                button_offset + (5 if far else -9)
+                self.button_x
+                - self.x
+                + (5 if far else -9)
             )
 
             foot_x = self.lerp(
@@ -366,26 +652,24 @@ class Dog:
                 self.climb_amount
             )
 
-            # Levantar a pata durante a subida
             if self.state == DogState.CLIMBING:
 
                 foot_y -= math.sin(
                     self.progress * math.pi
                 ) * 12
 
-            # Levantar a pata durante a descida
             elif self.state == DogState.DESCENDING:
 
                 foot_y -= math.sin(
                     self.progress * math.pi
                 ) * 8
 
-        # Patas traseiras permanecem no chão
         else:
 
-            foot_x += self.body_shift * 0.3
+            foot_x += (
+                self.body_shift * 0.3
+            )
 
-        # Articulação da pata
         knee_x = self.lerp(
             shoulder_x,
             foot_x,
@@ -411,28 +695,43 @@ class Dog:
 
     def draw_tail(self, surface, bob):
 
-        frequency = 6
-        amplitude = 7
+        frequency = 6.0
+        amplitude = 7.0
 
         if self.state == DogState.HAPPY:
 
-            frequency = 18
-            amplitude = 15
+            frequency = 18.0
+            amplitude = 15.0
 
         elif self.state == DogState.WAITING:
 
-            frequency = 10
-            amplitude = 10
+            frequency = 10.0
+            amplitude = 10.0
+
+        elif self.state == DogState.WATCHING:
+
+            frequency = 16.0
+            amplitude = 13.0
+
+        elif self.state == DogState.APPROACHING_BOWL:
+
+            frequency = 17.0
+            amplitude = 12.0
+
+        elif self.state == DogState.EATING:
+
+            frequency = 14.0
+            amplitude = 10.0
 
         elif self.state == DogState.ANGRY:
 
-            frequency = 14
-            amplitude = 4
+            frequency = 14.0
+            amplitude = 4.0
 
         elif self.state == DogState.SLEEPING:
 
-            frequency = 1
-            amplitude = 1
+            frequency = 1.0
+            amplitude = 1.0
 
         wag = math.sin(
             self.elapsed * frequency
@@ -447,7 +746,6 @@ class Dog:
 
     def draw_body(self, surface, bob):
 
-        # Costas
         self.curve(surface, [
             (-63, -59 + bob),
             (-45, -69 + bob),
@@ -455,7 +753,6 @@ class Dog:
             (5, -59 + bob)
         ])
 
-        # Barriga
         self.curve(surface, [
             (-63, -59 + bob),
             (-65, -47 + bob),
@@ -467,38 +764,31 @@ class Dog:
     def draw_head(self, surface, bob):
 
         head_bob = bob * 0.7
-        head_offset = 0.0
 
-        # Abaixar a cabeça para investigar
         if self.state == DogState.CURIOUS:
 
-            head_offset = math.sin(
+            head_bob += math.sin(
                 self.progress * math.pi
             ) * 12
 
-        # Olhar para cima esperando comida
         elif self.state == DogState.WAITING:
 
-            head_offset = -6
+            head_bob -= 6
 
-        # Movimento da cabeça durante os latidos
         elif self.state == DogState.ANGRY:
 
-            head_offset = math.sin(
+            head_bob += math.sin(
                 self.elapsed * 16
             ) * 3
 
-        # Simulação do movimento de comer
         elif self.state == DogState.EATING:
 
-            head_offset = 15 + math.sin(
+            head_bob += math.sin(
                 self.elapsed * 12
-            ) * 3
-
-        head_bob += head_offset
+            ) * 2
 
         # Contorno da cabeça
-        self.curve(surface, [
+        head_outline = [
             (5, -40 + bob),
             (0, -65 + head_bob),
             (-2, -85 + head_bob),
@@ -510,7 +800,7 @@ class Dog:
             (66, -69 + head_bob),
             (53, -61 + head_bob),
             (33, -60 + head_bob)
-        ])
+        ]
 
         # Movimento da orelha
         ear_swing = 0.0
@@ -527,8 +817,14 @@ class Dog:
                 self.elapsed * 16
             ) * 4
 
-        # Orelha caída
-        self.curve(surface, [
+        elif self.state == DogState.EATING:
+
+            ear_swing = math.sin(
+                self.elapsed * 12
+            ) * 2
+
+        # Orelha
+        ear_outline = [
             (12, -104 + head_bob),
             (-2, -107 + head_bob),
             (-10, -94 + head_bob),
@@ -536,32 +832,43 @@ class Dog:
             (3 + ear_swing, -73 + head_bob),
             (12, -86 + head_bob),
             (12, -104 + head_bob)
-        ])
+        ]
 
-        # Olhos e expressões
-        blinking = (
+        # Preencher antes de desenhar os contornos.
+        # A mesma curva define a máscara e o traço.
+        self.head_fill(surface, head_outline)
+        self.head_fill(surface, ear_outline)
+
+        self.head_curve(surface, head_outline)
+        self.head_curve(surface, ear_outline)
+
+        # Olhos
+        blink = (
             self.elapsed % 4.5 < 0.12
+            or self.state == DogState.SLEEPING
         )
-
-        if self.state == DogState.SLEEPING:
-
-            blinking = True
 
         if self.state == DogState.HAPPY:
 
-            self.curve(surface, [
+            self.head_curve(surface, [
                 (30, -89 + head_bob),
                 (35, -94 + head_bob),
                 (40, -89 + head_bob)
             ])
 
-        elif blinking:
+        elif blink:
 
             pygame.draw.line(
                 surface,
                 self.color,
-                self.point(32, -90 + head_bob),
-                self.point(38, -90 + head_bob),
+                self.head_screen_point(
+                    32,
+                    -90 + head_bob
+                ),
+                self.head_screen_point(
+                    38,
+                    -90 + head_bob
+                ),
                 2
             )
 
@@ -570,14 +877,17 @@ class Dog:
             pygame.draw.circle(
                 surface,
                 self.color,
-                self.point(35, -90 + head_bob),
+                self.head_screen_point(
+                    35,
+                    -90 + head_bob
+                ),
                 2
             )
 
         # Sobrancelha de irritação
         if self.state == DogState.ANGRY:
 
-            self.curve(surface, [
+            self.head_curve(surface, [
                 (29, -99 + head_bob),
                 (36, -96 + head_bob),
                 (41, -94 + head_bob)
@@ -587,20 +897,29 @@ class Dog:
         pygame.draw.circle(
             surface,
             self.color,
-            self.point(64, -75 + head_bob),
+            self.head_screen_point(
+                64,
+                -75 + head_bob
+            ),
             3
         )
 
-        # Boca durante os latidos
+        self.draw_mouth(
+            surface,
+            head_bob
+        )
+
+    def draw_mouth(self, surface, head_bob):
+
         if self.state == DogState.ANGRY:
 
-            mouth_open = (
-                math.sin(self.elapsed * 16) > 0
-            )
+            mouth_open = math.sin(
+                self.elapsed * 16
+            ) > 0
 
             if mouth_open:
 
-                self.curve(surface, [
+                self.head_curve(surface, [
                     (46, -69 + head_bob),
                     (49, -58 + head_bob),
                     (57, -59 + head_bob),
@@ -608,54 +927,83 @@ class Dog:
                     (46, -69 + head_bob)
                 ])
 
-                # Linhas representando o latido
-                for index in range(3):
-
-                    angle = (index - 1) * 0.45
-
-                    start_x = (
-                        76 + math.cos(angle) * 3
-                    )
-
-                    start_y = (
-                        -70 + head_bob
-                        + math.sin(angle) * 18
-                    )
-
-                    end_x = (
-                        start_x
-                        + math.cos(angle) * 9
-                    )
-
-                    end_y = (
-                        start_y
-                        + math.sin(angle) * 9
-                    )
-
-                    pygame.draw.line(
-                        surface,
-                        self.color,
-                        self.point(start_x, start_y),
-                        self.point(end_x, end_y),
-                        2
-                    )
+                self.draw_bark(
+                    surface,
+                    head_bob
+                )
 
             else:
 
-                self.curve(surface, [
+                self.head_curve(surface, [
                     (46, -67 + head_bob),
                     (52, -71 + head_bob),
                     (59, -67 + head_bob)
                 ])
 
+        elif self.state == DogState.EATING:
+
+            chew = (
+                math.sin(
+                    self.elapsed * 15
+                ) + 1.0
+            ) * 2.0
+
+            self.head_curve(surface, [
+                (46, -69 + head_bob),
+                (52, -65 + head_bob + chew),
+                (59, -69 + head_bob)
+            ])
+
         else:
 
-            # Expressão normal
-            self.curve(surface, [
+            self.head_curve(surface, [
                 (46, -69 + head_bob),
                 (52, -65 + head_bob),
                 (59, -69 + head_bob)
             ])
+
+    def draw_bark(self, surface, head_bob):
+
+        for index in range(3):
+
+            angle = (
+                index - 1
+            ) * 0.45
+
+            start_x = (
+                76
+                + math.cos(angle) * 3
+            )
+
+            start_y = (
+                -70
+                + head_bob
+                + math.sin(angle) * 18
+            )
+
+            end_x = (
+                start_x
+                + math.cos(angle) * 9
+            )
+
+            end_y = (
+                start_y
+                + math.sin(angle) * 9
+            )
+
+            pygame.draw.line(
+                surface,
+                self.color,
+                self.head_screen_point(
+                    start_x,
+                    start_y
+                ),
+                self.head_screen_point(
+                    end_x,
+                    end_y
+                ),
+                2
+            )
 
     def draw(self, surface):
 
@@ -667,15 +1015,17 @@ class Dog:
 
         else:
 
-            # Respiração em repouso
             bob = math.sin(
                 self.elapsed * 2.5
             ) * 1.2
 
         # Rabo
-        self.draw_tail(surface, bob)
+        self.draw_tail(
+            surface,
+            bob
+        )
 
-        # Pata traseira distante
+        # Patas traseiras da perspectiva
         self.draw_leg(
             surface,
             -43,
@@ -686,7 +1036,6 @@ class Dog:
             far=True
         )
 
-        # Pata dianteira distante
         self.draw_leg(
             surface,
             4,
@@ -698,9 +1047,12 @@ class Dog:
         )
 
         # Corpo
-        self.draw_body(surface, bob)
+        self.draw_body(
+            surface,
+            bob
+        )
 
-        # Pata traseira próxima
+        # Patas dianteiras da perspectiva
         self.draw_leg(
             surface,
             -57,
@@ -710,7 +1062,6 @@ class Dog:
             front=False
         )
 
-        # Pata dianteira próxima
         self.draw_leg(
             surface,
             -10,
@@ -720,5 +1071,8 @@ class Dog:
             front=True
         )
 
-        # Cabeça e expressões
-        self.draw_head(surface, bob)
+        # Cabeça
+        self.draw_head(
+            surface,
+            bob
+        )
