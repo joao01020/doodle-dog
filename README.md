@@ -7,6 +7,11 @@ Doodle Dog is a minimalist, procedurally animated 2D dog that lives on your
 computer screen, interacts with its environment, expresses emotions, and
 communicates with real electronic devices.
 
+<p align="center">
+  <strong>English</strong> |
+  <a href="README.pt-BR.md">Português (Brasil)</a>
+</p>
+
 ## Overview
 
 The project explores the relationship between animation, software, electronics,
