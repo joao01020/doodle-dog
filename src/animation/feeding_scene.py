@@ -27,6 +27,9 @@ class FeedingState(Enum):
 
     FOOD_READY = auto()
     EATING = auto()
+    MEAL_FINISHED = auto()
+    FETCHING_BOWL = auto()
+    REMOVING_BOWL = auto()
     FINISHED = auto()
 
 
@@ -105,6 +108,16 @@ class FeedingScene:
 
     @property
     def eating_finished(self):
+
+        return self.state in (
+            FeedingState.MEAL_FINISHED,
+            FeedingState.FETCHING_BOWL,
+            FeedingState.REMOVING_BOWL,
+            FeedingState.FINISHED
+        )
+
+    @property
+    def bowl_removed(self):
 
         return self.state == FeedingState.FINISHED
 
@@ -269,8 +282,41 @@ class FeedingScene:
 
             self.bowl.start_eating()
 
-        # Alimentação concluída
+        # Último grão consumido
+        elif state == FeedingState.MEAL_FINISHED:
+
+            self.bowl.stop_eating()
+            self.food_ready = False
+
+            print("[FEEDING] Meal finished")
+
+        # Cursor retorna para buscar a tigela vazia
+        elif state == FeedingState.FETCHING_BOWL:
+
+            self.cursor.enter(
+                self.bowl.right_edge,
+                self.ground_y - 20,
+                screen_width=self.screen_width,
+                duration=1.0
+            )
+
+        # Cursor arrasta a tigela para fora da tela
+        elif state == FeedingState.REMOVING_BOWL:
+
+            self.cursor.click()
+
+            self.cursor.carry_to(
+                self.screen_width + self.bowl.width + 100,
+                self.ground_y - 20,
+                duration=1.5
+            )
+
+        # Alimentação e recolhimento concluídos
         elif state == FeedingState.FINISHED:
+
+            self.cursor.hide()
+            self.bowl.hide()
+
 
             self.bowl.stop_eating()
 
@@ -339,8 +385,11 @@ class FeedingScene:
         # Atualizar o cursor primeiro
         self.cursor.update(dt)
 
-        # Tigela acompanha o cursor
-        if self.state == FeedingState.BRINGING_BOWL:
+        # Tigela acompanha o cursor na entrada e na saída
+        if self.state in (
+            FeedingState.BRINGING_BOWL,
+            FeedingState.REMOVING_BOWL
+        ):
 
             self.bowl.follow_cursor(
                 self.cursor
@@ -474,6 +523,31 @@ class FeedingScene:
         elif self.state == FeedingState.EATING:
 
             if self.bowl.is_empty:
+
+                self.change(
+                    FeedingState.MEAL_FINISHED
+                )
+
+        # Pequena pausa para o cachorro levantar a cabeça
+        elif self.state == FeedingState.MEAL_FINISHED:
+
+            if self.state_elapsed >= 0.8:
+
+                self.change(
+                    FeedingState.FETCHING_BOWL
+                )
+
+        elif self.state == FeedingState.FETCHING_BOWL:
+
+            if self.cursor.arrived:
+
+                self.change(
+                    FeedingState.REMOVING_BOWL
+                )
+
+        elif self.state == FeedingState.REMOVING_BOWL:
+
+            if self.cursor.arrived:
 
                 self.change(
                     FeedingState.FINISHED

@@ -18,6 +18,9 @@ class DogState(Enum):
 
     EATING = auto()
     HAPPY = auto()
+
+    WALKING_TO_REST = auto()
+    LYING_DOWN = auto()
     SLEEPING = auto()
 
 
@@ -44,7 +47,8 @@ class DogStateMachine:
             * IMPATIENT_PRESS_COUNT
         ),
         DogState.DESCENDING: 0.8,
-        DogState.HAPPY: 4.0
+        DogState.HAPPY: 4.0,
+        DogState.LYING_DOWN: 1.5
     }
 
     def __init__(self):
@@ -63,6 +67,9 @@ class DogStateMachine:
         # Controle da impaciência
         self.impatient_press_count = 0
         self.impatient_sequence_count = 0
+
+        # Controle do encerramento
+        self.bowl_removed = False
 
     @property
     def duration(self):
@@ -116,6 +123,26 @@ class DogStateMachine:
             self.elapsed
             % self.IMPATIENT_CYCLE_DURATION
         ) / self.IMPATIENT_CYCLE_DURATION
+
+    @property
+    def is_resting(self):
+
+        return self.state in (
+            DogState.LYING_DOWN,
+            DogState.SLEEPING
+        )
+
+    @property
+    def is_sleeping(self):
+
+        return self.state == DogState.SLEEPING
+
+    @property
+    def walking_to_rest(self):
+
+        return (
+            self.state == DogState.WALKING_TO_REST
+        )
 
     @property
     def button_pressed(self):
@@ -195,6 +222,36 @@ class DogStateMachine:
                 f"{self.IMPATIENT_PRESS_COUNT}"
             )
 
+        # Finalizou a alimentação.
+        elif new_state == DogState.HAPPY:
+
+            self.bowl_removed = False
+
+            print(
+                "[DOG] Finished eating"
+            )
+
+        # Caminhar até o local de descanso.
+        elif new_state == DogState.WALKING_TO_REST:
+
+            print(
+                "[DOG] Walking to resting spot"
+            )
+
+        # Começar a deitar.
+        elif new_state == DogState.LYING_DOWN:
+
+            print(
+                "[DOG] Lying down"
+            )
+
+        # Entrar em repouso.
+        elif new_state == DogState.SLEEPING:
+
+            print(
+                "[DOG] Sleeping"
+            )
+
         print(
             f"[DOG] {self.previous_state.name}"
             f" -> {self.state.name}"
@@ -233,6 +290,24 @@ class DogStateMachine:
 
         self.change(
             DogState.HAPPY
+        )
+
+        return True
+
+    def notify_bowl_removed(self):
+
+        # Recebe a confirmação de que
+        # o cursor recolheu a tigela.
+        if self.state != DogState.HAPPY:
+            return False
+
+        if self.bowl_removed:
+            return False
+
+        self.bowl_removed = True
+
+        print(
+            "[DOG] Bowl removed"
         )
 
         return True
@@ -378,6 +453,31 @@ class DogStateMachine:
 
         elif self.state == DogState.HAPPY:
 
+            # Permanece feliz enquanto
+            # o cursor recolhe a tigela.
+            if (
+                self.progress >= 1.0
+                and self.bowl_removed
+            ):
+
+                self.change(
+                    DogState.WALKING_TO_REST
+                )
+
+        elif self.state == DogState.WALKING_TO_REST:
+
+            # Caminha um pouco para a direita
+            # até alcançar o local de descanso.
+            if reached_target:
+
+                self.change(
+                    DogState.LYING_DOWN
+                )
+
+        elif self.state == DogState.LYING_DOWN:
+
+            # Aguarda a animação de deitar
+            # ser completamente executada.
             if self.progress >= 1.0:
 
                 self.change(
@@ -386,4 +486,7 @@ class DogStateMachine:
 
         elif self.state == DogState.SLEEPING:
 
+            # Permanece dormindo.
+            # A animação de respiração e Zzz
+            # será controlada pelo personagem.
             pass

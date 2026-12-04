@@ -19,6 +19,10 @@ class Dog:
         # Movimento
         self.speed = 100.0
         self.food_speed = 145.0
+        self.rest_speed = 65.0
+        self.rest_distance = 120.0
+        self.rest_target_x = None
+        self.rest_amount = 0.0
 
         self.phase = 0.0
         self.elapsed = 0.0
@@ -124,6 +128,10 @@ class Dog:
 
         return self.state_machine.finish_eating()
 
+    def notify_bowl_removed(self):
+
+        return self.state_machine.notify_bowl_removed()
+
     @staticmethod
     def lerp(start, end, amount):
 
@@ -145,7 +153,8 @@ class Dog:
 
         self.walking = self.state in (
             DogState.WALKING,
-            DogState.APPROACHING_BOWL
+            DogState.APPROACHING_BOWL,
+            DogState.WALKING_TO_REST
         )
 
         if self.state == DogState.WALKING:
@@ -180,6 +189,15 @@ class Dog:
                     movement,
                     distance
                 )
+
+        elif self.state == DogState.WALKING_TO_REST:
+
+            if self.rest_target_x is None:
+                self.rest_target_x = min(self.x + self.rest_distance, 850.0)
+                self.rest_target_x = max(self.x, self.rest_target_x)
+
+            self.x = min(self.x + self.rest_speed * dt, self.rest_target_x)
+            reached_target = self.x >= self.rest_target_x
 
         if self.walking:
 
@@ -378,10 +396,11 @@ class Dog:
 
             target_drop = 6.0
 
-        elif self.state == DogState.SLEEPING:
+        elif self.state in (DogState.LYING_DOWN, DogState.SLEEPING):
 
-            target_angle = 0.18
-            target_drop = 4.0
+            p = self.smoothstep(self.progress) if self.state == DogState.LYING_DOWN else 1.0
+            target_angle = 0.85 * p
+            target_drop = 12.0 * p
 
         blend = 1.0 - math.exp(
             -10.0 * dt
@@ -414,11 +433,19 @@ class Dog:
 
         self.walking = self.state in (
             DogState.WALKING,
-            DogState.APPROACHING_BOWL
+            DogState.APPROACHING_BOWL,
+            DogState.WALKING_TO_REST
         )
 
         self.update_pose(dt)
         self.update_head(dt)
+
+        if self.state == DogState.LYING_DOWN:
+            self.rest_amount = self.smoothstep(self.progress)
+        elif self.state == DogState.SLEEPING:
+            self.rest_amount = 1.0
+        else:
+            self.rest_amount = 0.0
 
     def point(
         self,
@@ -456,6 +483,7 @@ class Dog:
             )
 
             x += self.body_shift
+            y += 30.0 * self.rest_amount
 
         return (
             round(self.x + x),
@@ -705,6 +733,12 @@ class Dog:
                 self.body_shift * 0.3
             )
 
+        if self.rest_amount > 0.0:
+            p = self.rest_amount
+            resting_x = (36 if far else 28) if front else (-24 if far else -34)
+            foot_x = self.lerp(foot_x, resting_x, p)
+            foot_y = self.lerp(foot_y, -2.0, p)
+
         knee_x = self.lerp(
             shoulder_x,
             foot_x,
@@ -716,6 +750,10 @@ class Dog:
             foot_y,
             0.55
         )
+
+        if self.rest_amount > 0.0:
+            knee_x = self.lerp(knee_x, shoulder_x - (5 if front else 12), self.rest_amount)
+            knee_y = self.lerp(knee_y, -5.0, self.rest_amount)
 
         self.curve(
             surface,
@@ -737,6 +775,11 @@ class Dog:
 
             frequency = 18.0
             amplitude = 15.0
+
+        elif self.state == DogState.WALKING_TO_REST:
+
+            frequency = 9.0
+            amplitude = 8.0
 
         elif self.state == DogState.WAITING:
 
@@ -777,11 +820,12 @@ class Dog:
             self.elapsed * frequency
         ) * amplitude
 
+        p = self.rest_amount
         self.curve(surface, [
             (-63, -59 + bob),
-            (-77, -68 + bob),
-            (-87, -84 + wag),
-            (-89, -96 + wag)
+            (-77, self.lerp(-68 + bob, -49, p)),
+            (-87, self.lerp(-84 + wag, -35, p)),
+            (self.lerp(-89, -72, p), self.lerp(-96 + wag, -32, p))
         ])
 
     def draw_body(self, surface, bob):
@@ -1070,6 +1114,25 @@ class Dog:
                 2
             )
 
+    def draw_sleep_symbols(self, surface):
+
+        if self.state != DogState.SLEEPING:
+            return
+
+        for index in range(3):
+            p = (self.state_machine.elapsed / 2.8 + index / 3.0) % 1.0
+            size = 5.0 + 7.0 * p
+            x = self.x + 45 + 25 * p
+            y = self.y - 60 - 55 * p
+            alpha = math.sin(math.pi * p)
+            color = tuple(round(self.lerp(bg, fg, alpha)) for bg, fg in zip(self.background, self.color))
+            pygame.draw.lines(surface, color, False, [
+                (round(x), round(y)),
+                (round(x + size), round(y)),
+                (round(x), round(y + size)),
+                (round(x + size), round(y + size))
+            ], 2)
+
     def draw(self, surface):
 
         if self.walking:
@@ -1083,6 +1146,9 @@ class Dog:
             bob = math.sin(
                 self.elapsed * 2.5
             ) * 1.2
+
+        if self.state == DogState.SLEEPING:
+            bob = math.sin(self.state_machine.elapsed * 2.0) * 1.3
 
         # Rabo
         self.draw_tail(
@@ -1141,3 +1207,5 @@ class Dog:
             surface,
             bob
         )
+
+        self.draw_sleep_symbols(surface)

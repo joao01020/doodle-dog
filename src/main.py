@@ -135,14 +135,33 @@ def synchronize_feeding(
             print("[SYSTEM] Dog started eating")
 
     # Todos os grãos foram consumidos.
+    # O cachorro levanta a cabeça e fica feliz.
     if (
         feeding_scene.eating_finished
         and dog.state == DogState.EATING
     ):
 
-        dog.finish_eating()
+        if dog.finish_eating():
 
-        print("[SYSTEM] Dog finished eating")
+            print("[SYSTEM] Dog finished eating")
+
+    # O cursor terminou de recolher a tigela.
+    # Liberar o cachorro para caminhar
+    # até o local de descanso.
+    if (
+        feeding_scene.bowl_removed
+        and dog.state == DogState.HAPPY
+    ):
+
+        if dog.notify_bowl_removed():
+
+            print(
+                "[SYSTEM] Bowl removed"
+            )
+
+            print(
+                "[SYSTEM] Resting path cleared"
+            )
 
 
 def draw_scene(
@@ -169,8 +188,8 @@ def draw_scene(
     feeding_scene.particles.draw(screen)
 
     # Camada 6: Cachorro
-    # O preenchimento da cabeça impede
-    # que a ração atravesse o rosto.
+    # Inclui as animações de caminhada,
+    # alimentação, descanso e sono.
     dog.draw(screen)
 
     # Camada 7: Parte dianteira da tigela
@@ -254,7 +273,8 @@ def main():
 
                     elif event.key == pygame.K_r:
 
-                        # Reiniciar cachorro
+                        # Reiniciar cachorro,
+                        # incluindo o estado de sono.
                         dog = Dog(
                             -100,
                             GROUND_Y
@@ -278,7 +298,8 @@ def main():
             if not running:
                 break
 
-            # Atualizar a cena de alimentação
+            # Atualizar a cena de alimentação,
+            # incluindo o recolhimento da tigela.
             feeding_scene.update(dt)
 
             # Cachorro observa os objetos
@@ -287,13 +308,16 @@ def main():
                 feeding_scene
             )
 
-            # Sincronizar estados
+            # Sincronizar estados antes
+            # de atualizar o personagem.
             synchronize_feeding(
                 dog,
                 feeding_scene
             )
 
-            # Atualizar personagem
+            # Atualizar personagem.
+            # A máquina de estados controla
+            # caminhada, descanso e sono.
             dog.update(dt)
 
             # Sincronizar novamente após
