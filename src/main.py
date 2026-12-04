@@ -1,0 +1,86 @@
+
+import pygame
+
+from character.dog import Dog
+
+
+WIDTH = 1000
+HEIGHT = 600
+GROUND_Y = 450
+
+BACKGROUND = (248, 246, 239)
+BLACK = (35, 35, 35)
+
+
+def main():
+
+    pygame.init()
+
+    screen = pygame.display.set_mode(
+        (WIDTH, HEIGHT)
+    )
+
+    pygame.display.set_caption("Doodle Dog")
+
+    clock = pygame.time.Clock()
+
+    dog = Dog(-100, GROUND_Y)
+
+    running = True
+
+    while running:
+
+        dt = clock.tick(60) / 1000.0
+
+        for event in pygame.event.get():
+
+            if event.type == pygame.QUIT:
+                running = False
+
+            if event.type == pygame.KEYDOWN:
+
+                if event.key == pygame.K_ESCAPE:
+                    running = False
+
+                if event.key == pygame.K_r:
+                    dog = Dog(-100, GROUND_Y)
+
+        dog.update(dt)
+
+        screen.fill(BACKGROUND)
+
+        # Linha do chão
+        pygame.draw.line(
+            screen,
+            BLACK,
+            (0, GROUND_Y + 2),
+            (WIDTH, GROUND_Y + 2),
+            2
+        )
+
+        # Base do botão
+        pygame.draw.rect(
+            screen,
+            BLACK,
+            (555, GROUND_Y - 10, 60, 12),
+            2,
+            border_radius=3
+        )
+
+        # Botão virtual
+        pygame.draw.rect(
+            screen,
+            (190, 65, 65),
+            (565, GROUND_Y - 25, 40, 15),
+            border_radius=5
+        )
+
+        dog.draw(screen)
+
+        pygame.display.flip()
+
+    pygame.quit()
+
+
+if __name__ == "__main__":
+    main()
