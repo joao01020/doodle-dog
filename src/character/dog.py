@@ -228,6 +228,26 @@ class Dog:
             target_shift = 20.0
             target_height = self.button_height
 
+        elif self.state == DogState.IMPATIENT:
+
+            phase = self.state_machine.impatient_phase
+            pulse = math.sin(phase * math.tau)
+
+            target_climb = 1.0
+            target_angle = (
+                -0.10 if self.button_pressed else -0.20
+            ) + pulse * 0.025
+
+            target_shift = (
+                24.0 if self.button_pressed else 20.0
+            )
+
+            target_height = (
+                self.pressed_height
+                if self.button_pressed
+                else self.button_height
+            )
+
         elif self.state == DogState.ANGRY:
 
             pulse = math.sin(
@@ -277,6 +297,13 @@ class Dog:
             blend
         )
 
+        # Durante a sequência rápida, manter as patas
+        # exatamente na altura atual do botão.
+        if self.state == DogState.IMPATIENT:
+            self.climb_amount = 1.0
+            self.paw_height = target_height
+            return
+
         self.paw_height = self.lerp(
             self.paw_height,
             target_height,
@@ -325,6 +352,14 @@ class Dog:
                     -0.35,
                     min(0.35, angle)
                 )
+
+        elif self.state == DogState.IMPATIENT:
+
+            phase = self.state_machine.impatient_phase
+
+            target_angle = (
+                0.06 + math.sin(phase * math.tau) * 0.10
+            )
 
         elif self.state == DogState.ANGRY:
 
@@ -723,6 +758,11 @@ class Dog:
             frequency = 14.0
             amplitude = 10.0
 
+        elif self.state == DogState.IMPATIENT:
+
+            frequency = 24.0
+            amplitude = 5.0
+
         elif self.state == DogState.ANGRY:
 
             frequency = 14.0
@@ -775,6 +815,12 @@ class Dog:
 
             head_bob -= 6
 
+        elif self.state == DogState.IMPATIENT:
+
+            head_bob += math.sin(
+                self.state_machine.impatient_phase * math.tau
+            ) * 3
+
         elif self.state == DogState.ANGRY:
 
             head_bob += math.sin(
@@ -810,6 +856,12 @@ class Dog:
             ear_swing = math.sin(
                 self.phase
             ) * 3
+
+        elif self.state == DogState.IMPATIENT:
+
+            ear_swing = math.sin(
+                self.state_machine.impatient_phase * math.tau
+            ) * 5
 
         elif self.state == DogState.ANGRY:
 
@@ -885,7 +937,10 @@ class Dog:
             )
 
         # Sobrancelha de irritação
-        if self.state == DogState.ANGRY:
+        if self.state in (
+            DogState.ANGRY,
+            DogState.IMPATIENT
+        ):
 
             self.head_curve(surface, [
                 (29, -99 + head_bob),
@@ -939,6 +994,16 @@ class Dog:
                     (52, -71 + head_bob),
                     (59, -67 + head_bob)
                 ])
+
+        elif self.state == DogState.IMPATIENT:
+
+            # Expressão tensa durante os acionamentos.
+            # Os latidos ficam para a pausa ANGRY.
+            self.head_curve(surface, [
+                (46, -67 + head_bob),
+                (52, -71 + head_bob),
+                (59, -67 + head_bob)
+            ])
 
         elif self.state == DogState.EATING:
 
