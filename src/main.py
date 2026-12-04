@@ -1,6 +1,8 @@
 
 import pygame
 
+from audio.sound_manager import SoundManager
+
 from communication.serial_manager import SerialManager
 
 from character.dog import Dog
@@ -213,6 +215,8 @@ def main():
 
     pygame.init()
 
+    sound_manager = SoundManager()
+
     screen = pygame.display.set_mode(
         (WIDTH, HEIGHT)
     )
@@ -289,6 +293,7 @@ def main():
 
                         # Reiniciar botão
                         button.reset()
+                        sound_manager.reset()
                         serial_manager.set_led(False)
 
                         # Reiniciar alimentação
@@ -347,6 +352,13 @@ def main():
 
             serial_manager.set_led(button.is_pressed)
 
+            sound_manager.update(
+                dt,
+                dog,
+                feeding_scene,
+                button
+            )
+
             # Renderizar todos os objetos
             draw_scene(
                 screen,
@@ -363,6 +375,7 @@ def main():
 
     finally:
 
+        sound_manager.close()
         serial_manager.close()
 
         # Restaurar cursor real
