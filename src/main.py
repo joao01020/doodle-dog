@@ -1,6 +1,8 @@
 
 import pygame
 
+from communication.serial_manager import SerialManager
+
 from character.dog import Dog
 from character.states import DogState
 
@@ -242,6 +244,11 @@ def main():
         ground_y=GROUND_Y
     )
 
+    serial_manager = SerialManager(
+        port="/dev/ttyACM0",
+        baudrate=115200
+    )
+
     running = True
 
     print("[SYSTEM] Doodle Dog started")
@@ -282,6 +289,7 @@ def main():
 
                         # Reiniciar botão
                         button.reset()
+                        serial_manager.set_led(False)
 
                         # Reiniciar alimentação
                         feeding_scene.reset()
@@ -300,6 +308,11 @@ def main():
 
             # Atualizar a cena de alimentação,
             # incluindo o recolhimento da tigela.
+            for message in serial_manager.update():
+                if message == "FEED":
+                    print("[HARDWARE] Physical button pressed")
+                    request_food(dog, feeding_scene)
+
             feeding_scene.update(dt)
 
             # Cachorro observa os objetos
@@ -332,6 +345,8 @@ def main():
                 dog.button_pressed
             )
 
+            serial_manager.set_led(button.is_pressed)
+
             # Renderizar todos os objetos
             draw_scene(
                 screen,
@@ -347,6 +362,8 @@ def main():
         )
 
     finally:
+
+        serial_manager.close()
 
         # Restaurar cursor real
         pygame.mouse.set_visible(True)
