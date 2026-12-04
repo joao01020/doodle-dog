@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software in your work or research, please cite it using the following metadata."
+title: "Doodle Dog"
+type: software
+authors:
+  - given-names: "João Vitor"
+version: "0.1.0"
+date-released: "2026-12-04"
+license: MIT
+repository-code: "https://github.com/joao01020/doodle-dog"
+abstract: >
+  Doodle Dog is an interactive digital character that explores
+  the connection between software, procedural animation,
+  electronics, embedded systems, and the physical world
+  through Python and ESP32.
+keywords:
+  - creative coding
+  - physical computing
+  - human-computer interaction
+  - procedural animation
+  - embedded systems
+  - Python
+  - ESP32
+  - interactive character
